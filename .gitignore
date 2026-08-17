@@ -1,0 +1,35 @@
+# Local Git metadata used only when the workspace mounts .git as read-only.
+.gitdata/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Environments and tool caches
+.venv/
+.coverage
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local credentials and overrides
+.env
+.env.*
+!.env.example
+*.local.yaml
+*.local.yml
+
+# Argus runtime state belongs in the user state directory, never in a Project.
+.argus/runtime/
+.argus/*.db
+.argus/*.db-*
