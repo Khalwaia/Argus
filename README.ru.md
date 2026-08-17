@@ -27,24 +27,28 @@ Argus дополняет решения моделей детерминиров�
 - Integration Queue последовательно переносит изменения в общую ветку;
 - модель предлагает действие, а доверенный код проверяет и применяет его.
 
-## Планируемый пользовательский сценарий
+## Конфигурация и onboarding
 
 Базовая Team состоит из четырёх настраиваемых AgentProfiles: Architect, Coder, Tester и
-Reviewer. Ровно один Lead Agent обязателен. Пользователь сможет создавать декларативные
-роли, выбирать отдельные provider и model для каждого агента и подключать совместимые
-Chat Completions или Responses endpoints.
+Reviewer. Ровно один Lead Agent обязателен. В M1 доступны декларативные пользовательские
+роли, индивидуальное назначение provider/model, настраиваемая ReleasePolicy, изолированная
+регистрация Projects и явные миграции конфигурации.
 
-Целевой сценарий первого запуска:
+Интерактивный onboarding запускается внутри Git Repository:
 
 ```console
-uvx argus-agent init
+argus init .
 argus doctor
-argus project add .
-argus run "Добавь авторизацию пользователей"
+argus demo
 ```
 
-Цель для `argus demo` — успешный первый запуск менее чем за пять минут, без обязательной
-установки сервера, PostgreSQL или Redis.
+Для скриптов и CI предусмотрена команда `argus init . --preset default --yes`.
+ProviderProfiles хранятся в пользовательской конфигурации и переиспользуются между
+Projects без записи credentials в Repository. Полный CLI-сценарий описан в
+[руководстве по конфигурации и миграциям M1](docs/configuration.md).
+
+Выполнение агентов и проверка соединения с provider начинаются в M2; сейчас `argus demo`
+выполняет локальный smoke test конфигурации и не обращается к model endpoint.
 
 ## Быстрый запуск текущей версии
 
@@ -56,6 +60,7 @@ cd Argus
 uv sync --all-groups
 uv run argus --help
 uv run argus --version
+uv run argus demo
 ```
 
 Для разработки нужны Python 3.12+ и [uv](https://docs.astral.sh/uv/).

@@ -5,7 +5,9 @@ from pathlib import Path
 
 import pytest
 
-from argus.onboarding import Onboarding, OnboardingError
+from argus.config import ProviderProfile
+from argus.onboarding import Onboarding, OnboardingError, detect_project
+from argus.providers import ProviderRegistry
 
 
 def _git_repository(path: Path) -> Path:
@@ -27,7 +29,7 @@ def test_initialize_creates_versioned_project_and_default_team(tmp_path: Path) -
     loaded = onboarding.inspect(repository)
 
     assert loaded == created
-    assert created.project.schema_version == 1
+    assert created.project.schema_version == 2
     assert created.project.name == "sample-project"
     assert {role.id for role in created.team.role_templates} == {
         "builtin:architect@1",
@@ -109,3 +111,72 @@ def test_initialize_requires_git_repository(tmp_path: Path) -> None:
 
     with pytest.raises(OnboardingError, match="Not a Git Repository"):
         Onboarding().initialize(directory)
+
+
+def test_initialize_validates_provider_assignment_against_user_registry(tmp_path: Path) -> None:
+    repository = _git_repository(tmp_path / "provider-project")
+    registry = ProviderRegistry(tmp_path / "config" / "providers.yaml")
+    registry.add(
+        ProviderProfile(
+            id="shared",
+            protocol="openai-responses",
+            base_url="https://models.example.test/v1",
+            api_key_env="SHARED_API_KEY",
+            models=["model-a"],
+        )
+    )
+    onboarding = Onboarding(registry)
+
+    with pytest.raises(OnboardingError, match="configured together"):
+        onboarding.initialize(repository, provider_profile="shared")
+    with pytest.raises(OnboardingError, match="not declared"):
+        onboarding.initialize(repository, provider_profile="shared", model="missing")
+    with pytest.raises(OnboardingError, match="not configured"):
+        onboarding.initialize(repository, provider_profile="missing", model="model-a")
+
+
+def test_doctor_reports_missing_selection_and_provider_registry(tmp_path: Path) -> None:
+    repository = _git_repository(tmp_path / "doctor-project")
+    registry = ProviderRegistry(tmp_path / "config" / "providers.yaml")
+    registry.add(
+        ProviderProfile(
+            id="shared",
+            protocol="openai-responses",
+            base_url="https://models.example.test/v1",
+            api_key_env="SHARED_API_KEY",
+            models=["model-a"],
+        )
+    )
+    Onboarding(registry).initialize(repository, provider_profile="shared", model="model-a")
+
+    without_selection = Onboarding(registry).doctor(None)
+    without_registry = Onboarding().doctor(repository)
+
+    assert not without_selection.ready
+    assert without_selection.checks[-1].detail == "not selected"
+    assert not without_registry.ready
+    assert without_registry.checks[-1].detail == "registry unavailable"
+
+    providers_path = tmp_path / "config" / "providers.yaml"
+    providers_yaml = providers_path.read_text(encoding="utf-8").replace("model-a", "model-b")
+    providers_path.write_text(providers_yaml, encoding="utf-8")
+    stale_assignment = Onboarding(registry).doctor(repository)
+    assert not stale_assignment.ready
+    assert "not declared" in stale_assignment.checks[-1].detail
+
+
+@pytest.mark.parametrize(
+    ("marker", "language", "check"),
+    [
+        ("pyproject.toml", "python", "uv run pytest"),
+        ("Cargo.toml", "rust", "cargo test"),
+        ("go.mod", "go", "go test ./..."),
+        ("package.json", "javascript", "npm test"),
+    ],
+)
+def test_detect_project_language(tmp_path: Path, marker: str, language: str, check: str) -> None:
+    repository = tmp_path / language
+    repository.mkdir()
+    (repository / marker).write_text("", encoding="utf-8")
+
+    assert detect_project(repository) == (language, [check])

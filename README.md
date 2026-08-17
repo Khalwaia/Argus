@@ -28,24 +28,28 @@ combines model decisions with deterministic safeguards:
 - an Integration Queue serializes changes to the shared branch;
 - model output proposes actions, while trusted code validates and applies them.
 
-## Planned experience
+## Configuration and onboarding
 
 The default Team contains four configurable AgentProfiles: Architect, Coder, Tester, and
-Reviewer. Exactly one Lead Agent is required. Users will also be able to create declarative
-roles, choose a different provider and model per agent, and connect any compatible Chat
-Completions or Responses endpoint.
+Reviewer. Exactly one Lead Agent is required. M1 supports declarative custom roles,
+individual provider/model assignment, a configurable ReleasePolicy, isolated Project
+registration, and explicit configuration migrations.
 
-The intended onboarding flow is:
+Run the interactive onboarding flow inside a Git Repository:
 
 ```console
-uvx argus-agent init
+argus init .
 argus doctor
-argus project add .
-argus run "Add user authentication"
+argus demo
 ```
 
-The target for `argus demo` is a successful first run in under five minutes, without a
-required server, PostgreSQL, or Redis installation.
+For scripts and CI, use `argus init . --preset default --yes`. ProviderProfiles are stored
+in user configuration and can be reused across Projects without putting credentials in a
+Repository. See the [M1 configuration and migration guide](docs/configuration.md) for the
+full CLI workflow.
+
+Agent execution and provider connection testing begin in M2; `argus demo` is currently a
+local configuration smoke test and does not call a model endpoint.
 
 ## Current quick start
 
@@ -57,6 +61,7 @@ cd Argus
 uv sync --all-groups
 uv run argus --help
 uv run argus --version
+uv run argus demo
 ```
 
 Python 3.12+ and [uv](https://docs.astral.sh/uv/) are required for development.
