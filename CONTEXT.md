@@ -8,6 +8,10 @@ Argus управляет командами ИИ-агентов, которые 
 Изолированная область работы Argus, связывающая один Repository с Team, правилами, задачами, лимитами и историей.
 _Avoid_: Workspace, repo, tenant
 
+**Selected Project**:
+Project, выбранный пользователем как цель по умолчанию для последующих CLI-команд; выбор не меняет состояние Project.
+_Avoid_: Active Project, current repo
+
 **Repository**:
 Git-источник, над которым работает Project. Один Repository может быть обнаружен через разные пути, но сохраняет единую идентичность для координации ресурсов.
 _Avoid_: Project, codebase
