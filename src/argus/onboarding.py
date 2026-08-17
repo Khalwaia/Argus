@@ -9,6 +9,7 @@ import yaml
 from pydantic import ValidationError
 
 from argus.config import ProjectConfig, ProjectSetup, TeamConfig, default_team
+from argus.teams import TeamRegistry, TeamRegistryError
 
 
 class OnboardingError(RuntimeError):
@@ -63,9 +64,11 @@ class Onboarding:
             project = ProjectConfig.model_validate(
                 yaml.safe_load(project_path.read_text(encoding="utf-8"))
             )
-            team_path = root / ".argus" / project.team
-            team = TeamConfig.model_validate(yaml.safe_load(team_path.read_text(encoding="utf-8")))
         except (OSError, ValueError, ValidationError, yaml.YAMLError) as error:
+            raise OnboardingError(f"Invalid Argus configuration in {root}: {error}") from error
+        try:
+            team = TeamRegistry().resolve(root)
+        except TeamRegistryError as error:
             raise OnboardingError(f"Invalid Argus configuration in {root}: {error}") from error
         return ProjectSetup(repository_root=str(root), project=project, team=team)
 

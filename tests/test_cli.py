@@ -155,3 +155,68 @@ def test_project_pause_and_archive(tmp_path: Path) -> None:
     assert "Project sample is paused" in paused.stdout
     assert archived.exit_code == 0
     assert "Project sample is archived" in archived.stdout
+
+
+def test_team_show_displays_selected_projects_team(tmp_path: Path) -> None:
+    repository = tmp_path / "sample"
+    repository.mkdir()
+    subprocess.run(
+        ["git", "init", "--quiet", str(repository)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    state = {"ARGUS_STATE_DIR": str(tmp_path / "state")}
+    assert runner.invoke(app, ["init", str(repository)], env=state).exit_code == 0
+
+    result = runner.invoke(app, ["team", "show"], env=state)
+
+    assert result.exit_code == 0
+    assert "Lead Agent: architect" in result.stdout
+    assert "ReleasePolicy approver: reviewer" in result.stdout
+    assert "architect builtin:architect@1" in result.stdout
+    assert "reviewer builtin:reviewer@1" in result.stdout
+
+
+def test_team_validate_accepts_selected_projects_team(tmp_path: Path) -> None:
+    repository = tmp_path / "sample"
+    repository.mkdir()
+    subprocess.run(
+        ["git", "init", "--quiet", str(repository)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    state = {"ARGUS_STATE_DIR": str(tmp_path / "state")}
+    assert runner.invoke(app, ["init", str(repository)], env=state).exit_code == 0
+
+    result = runner.invoke(app, ["team", "validate"], env=state)
+
+    assert result.exit_code == 0
+    assert "Team is valid" in result.stdout
+
+
+def test_team_validate_reports_configuration_error(tmp_path: Path) -> None:
+    repository = tmp_path / "sample"
+    repository.mkdir()
+    subprocess.run(
+        ["git", "init", "--quiet", str(repository)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    state = {"ARGUS_STATE_DIR": str(tmp_path / "state")}
+    assert runner.invoke(app, ["init", str(repository)], env=state).exit_code == 0
+    team_path = repository / ".argus" / "team.yaml"
+    team_path.write_text(
+        team_path.read_text(encoding="utf-8").replace(
+            "lead_agent: architect", "lead_agent: missing"
+        ),
+        encoding="utf-8",
+    )
+
+    result = runner.invoke(app, ["team", "validate"], env=state)
+
+    assert result.exit_code == 1
+    assert "Team is invalid" in result.stdout
+    assert "Lead Agent must reference one AgentProfile" in result.stdout
